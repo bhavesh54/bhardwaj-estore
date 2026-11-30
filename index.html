@@ -3,28 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bhardwaj's E-Store</title>
+  <title>Bhardwaj's E-Store - Grocery</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header>
-    <h1>Bhardwaj's E-Store</h1>
-    <div class="cart-info">Cart: <span id="cart-count">0</span> items | ₹<span id="cart-total">0</span></div>
+    <div class="brand">
+      <h1>Bhardwaj's E-Store</h1>
+      <p>Daily Grocery &amp; Kirana Store</p>
+    </div>
+    <div class="search-box">
+      <input type="text" id="search-input" placeholder="Search grocery items..." oninput="applyFilters()" />
+    </div>
+    <button class="cart-btn" onclick="scrollToCart()">
+      🛒 Cart (<span id="cart-count">0</span>) | ₹<span id="cart-total">0</span>
+    </button>
   </header>
 
   <main>
-    <section class="products" id="product-list">
-      <!-- Products JS se load honge -->
+    <div class="category-bar" id="category-bar">
+      <button class="cat-btn active" onclick="selectCategory('All', this)">All (24)</button>
+      <button class="cat-btn" onclick="selectCategory('Grains & Staples', this)">Grains &amp; Staples</button>
+      <button class="cat-btn" onclick="selectCategory('Pulses & Spices', this)">Pulses &amp; Spices</button>
+      <button class="cat-btn" onclick="selectCategory('Oils & Beverages', this)">Oils &amp; Beverages</button>
+      <button class="cat-btn" onclick="selectCategory('Snacks & Daily Needs', this)">Snacks &amp; Daily Needs</button>
+    </div>
+
+    <section class="products" id="product-list"></section>
+
+    <section class="checkout-container" id="cart-section">
+      <div class="cart-box">
+        <h2>Your Grocery Cart</h2>
+        <div id="cart-items"><p class="empty-msg">Your cart is empty.</p></div>
+        <div class="total-bar">
+          <strong>Total Payable: ₹<span id="checkout-total">0</span></strong>
+        </div>
+      </div>
+
+      <div class="checkout-box">
+        <h2>Delivery &amp; Payment</h2>
+        <form id="checkout-form" onsubmit="placeOrder(event)">
+          <label>Full Name</label>
+          <input type="text" id="cust-name" required placeholder="Bhavesh Bhardwaj" />
+
+          <label>Phone Number</label>
+          <input type="tel" id="cust-phone" required pattern="[0-9]{10}" placeholder="10-digit mobile number" />
+
+          <label>Delivery Address</label>
+          <textarea id="cust-address" rows="3" required placeholder="House No, Street, City, Pincode"></textarea>
+
+          <label>Payment Method</label>
+          <div class="payment-options">
+            <label><input type="radio" name="payment" value="UPI (GPay / PhonePe / Paytm)" checked /> UPI (GPay / PhonePe)</label>
+            <label><input type="radio" name="payment" value="Credit / Debit Card" /> Credit / Debit Card</label>
+            <label><input type="radio" name="payment" value="Cash on Delivery (COD)" /> Cash on Delivery (COD)</label>
+          </div>
+
+          <button type="submit" class="order-btn">Confirm &amp; Place Order</button>
+        </form>
+      </div>
     </section>
 
-    <section class="checkout">
-      <h2>Your Cart</h2>
-      <ul id="cart-items"></ul>
-      <button id="checkout-btn" onclick="checkout()">Place Demo Order</button>
-    </section>
+    <section id="order-receipt" class="receipt hidden"></section>
   </main>
 
   <script src="script.js"></script>
 </body>
 </html>
-  
