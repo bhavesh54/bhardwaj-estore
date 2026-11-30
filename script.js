@@ -3,6 +3,12 @@ const aiImage = (promptText) =>
     `clean studio e-commerce product photography of ${promptText}, bright lighting, no text watermark`
   )}?width=400&height=250&nologo=true`;
 
+const fallbackImg = (label) =>
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="220"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#1e293b" font-family="Arial" font-size="18" font-weight="bold">${label}</text></svg>`
+  );
+
 const products = [
   // Grains & Staples (6)
   { id: 1, name: "Chakki Atta (5 kg)", category: "Grains & Staples", desc: "Whole wheat flour for soft rotis.", price: 210, img: aiImage("chakki atta wheat flour bag") },
@@ -36,3 +42,181 @@ const products = [
   { id: 23, name: "Digestive Biscuits Pack", category: "Snacks & Daily Needs", desc: "Tea-time wheat biscuits.", price: 40, img: aiImage("wheat biscuits on plate") },
   { id: 24, name: "Dishwash Liquid Gel (500 ml)", category: "Snacks & Daily Needs", desc: "Lemon-scented utensil cleaner.", price: 105, img: aiImage("lemon dishwash liquid bottle") }
 ];
+
+let cart = [];
+let selectedCategory = "All";
+
+function renderProducts(items) {
+  const productList = document.getElementById("product-list");
+  productList.innerHTML = "";
+
+  if (items.length === 0) {
+    productList.innerHTML = "<p>No matching grocery items found.</p>";
+    return;
+  }
+
+  items.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const img = document.createElement("img");
+    img.src = p.img;
+    img.alt = p.name;
+    img.loading = "lazy";
+    img.onerror = () => {
+      img.onerror = null;
+      img.src = fallbackImg(p.name.split("(")[0].trim());
+    };
+
+    const body = document.createElement("div");
+    body.className = "card-body";
+
+    const tag = document.createElement("span");
+    tag.className = "cat-tag";
+    tag.textContent = p.category;
+
+    const title = document.createElement("h3");
+    title.textContent = p.name;
+
+    const desc = document.createElement("p");
+    desc.textContent = p.desc;
+
+    const price = document.createElement("div");
+    price.className = "price";
+    price.textContent = `₹${p.price}`;
+
+    const btn = document.createElement("button");
+    btn.textContent = "Add to Cart";
+    btn.onclick = () => addToCart(p.id);
+
+    body.append(tag, title, desc, price, btn);
+    card.append(img, body);
+    productList.appendChild(card);
+  });
+}
+
+function selectCategory(cat, btnElement) {
+  selectedCategory = cat;
+  document.querySelectorAll(".cat-btn").forEach(btn => btn.classList.remove("active"));
+  btnElement.classList.add("active");
+  applyFilters();
+}
+
+function applyFilters() {
+  const query = document.getElementById("search-input").value.trim().toLowerCase();
+  const filtered = products.filter(p => {
+    const matchesCategory = selectedCategory === "All" || p.category === selectedCategory;
+    const matchesSearch =
+      p.name.toLowerCase().includes(query) ||
+      p.desc.toLowerCase().includes(query) ||
+      p.category.toLowerCase().includes(query);
+    return matchesCategory && matchesSearch;
+  });
+  renderProducts(filtered);
+}
+
+function addToCart(id) {
+  const existing = cart.find(item => item.id === id);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    const product = products.find(p => p.id === id);
+    cart.push({ ...product, qty: 1 });
+  }
+  updateCart();
+}
+
+function changeQty(id, delta) {
+  const item = cart.find(i => i.id === id);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) {
+    cart = cart.filter(i => i.id !== id);
+  }
+  updateCart();
+}
+
+function updateCart() {
+  const count = cart.reduce((sum, item) => sum + item.qty, 0);
+  const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+  document.getElementById("cart-count").textContent = count;
+  document.getElementById("cart-total").textContent = total;
+  document.getElementById("checkout-total").textContent = total;
+
+  const container = document.getElementById("cart-items");
+  container.innerHTML = "";
+
+  if (cart.length === 0) {
+    container.innerHTML = '<p class="empty-msg">Your cart is empty.</p>';
+    return;
+  }
+
+  cart.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "cart-item";
+
+    const info = document.createElement("div");
+    info.textContent = `${item.name} (₹${item.price} × ${item.qty})`;
+
+    const controls = document.createElement("div");
+    controls.className = "qty-controls";
+
+    const minusBtn = document.createElement("button");
+    minusBtn.textContent = "-";
+    minusBtn.onclick = () => changeQty(item.id, -1);
+
+    const plusBtn = document.createElement("button");
+    plusBtn.textContent = "+";
+    plusBtn.style.marginLeft = "5px";
+    plusBtn.onclick = () => changeQty(item.id, 1);
+
+    controls.append(minusBtn, plusBtn);
+    row.append(info, controls);
+    container.appendChild(row);
+  });
+}
+
+function scrollToCart() {
+  document.getElementById("cart-section").scrollIntoView({ behavior: "smooth" });
+}
+
+function placeOrder(event) {
+  event.preventDefault();
+  if (cart.length === 0) {
+    alert("Pehle cart mein koi grocery item add karein!");
+    return;
+  }
+
+  const name = document.getElementById("cust-name").value.trim();
+  const phone = document.getElementById("cust-phone").value.trim();
+  const address = document.getElementById("cust-address").value.trim();
+  const payment = document.querySelector('input[name="payment"]:checked').value;
+  const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const orderId = "BHR-" + Math.floor(100000 + Math.random() * 900000);
+
+  const receipt = document.getElementById("order-receipt");
+  receipt.innerHTML = "";
+
+  const heading = document.createElement("h3");
+  heading.textContent = `Order Confirmed! (Order ID: ${orderId})`;
+
+  const p1 = document.createElement("p");
+  p1.textContent = `Customer: ${name} | Phone: ${phone}`;
+
+  const p2 = document.createElement("p");
+  p2.textContent = `Delivery Address: ${address}`;
+
+  const p3 = document.createElement("p");
+  p3.textContent = `Payment Method: ${payment} | Paid Amount: ₹${total}`;
+
+  receipt.append(heading, p1, p2, p3);
+  receipt.classList.remove("hidden");
+  receipt.scrollIntoView({ behavior: "smooth" });
+
+  cart = [];
+  updateCart();
+  document.getElementById("checkout-form").reset();
+}
+
+renderProducts(products);
